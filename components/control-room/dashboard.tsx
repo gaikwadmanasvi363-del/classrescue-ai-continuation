@@ -2,6 +2,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   LogOut,
@@ -145,6 +146,12 @@ export function Dashboard() {
               <LogOut size={15} />
               Sign out
             </Button>
+            <Link
+  href="/timetable"
+  className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600"
+>
+  View Timetable
+</Link>
 
           </div>
 
@@ -214,6 +221,7 @@ export function Dashboard() {
                 <LogOut size={18} />
                 Sign out
               </button>
+              
             </nav>
           )}
 
