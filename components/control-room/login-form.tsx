@@ -96,9 +96,12 @@ export function LoginForm({ demoEnabled }: { demoEnabled: boolean }) {
           </div>
           <Button type="submit" disabled={busy !== null}>{busy === 'email' ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</Button>
         </form>
-        <button type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMessage(null) }} className="self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-          {mode === 'signin' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
-        </button>
+        <Link
+  href="/register"
+  className="text-sm font-semibold text-primary hover:underline"
+>
+  Don't have an account? Register here
+</Link>
       </section>
 
       {message && (
