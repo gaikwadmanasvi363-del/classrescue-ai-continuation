@@ -1,13 +1,36 @@
+
 'use client'
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut, PlaneTakeoff } from 'lucide-react'
+import {
+  LogOut,
+  PlaneTakeoff,
+  Activity,
+  LayoutDashboard,
+  CalendarDays,
+  History,
+  ShieldCheck,
+  Sparkles,
+  RefreshCw,
+  ArrowUpRight,
+  Clock3,
+  Menu,
+  X,
+} from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs'
+
 import { postJson } from '@/lib/client-api'
 import { createClient } from '@/lib/supabase/client'
+
 import { ConflictMonitor } from './conflict-monitor'
 import { DisruptionConsole } from './disruption-console'
 import { HistoryPanel } from './history-panel'
@@ -18,16 +41,25 @@ import { StudentView } from './student-view'
 import { TimetableBoard } from './timetable-board'
 import { useOverview } from './use-overview'
 
-const ROLE_LABEL = { admin: 'Admin', coordinator: 'Coordinator', student: 'Student' } as const
+const ROLE_LABEL = {
+  admin: 'Administrator',
+  coordinator: 'Coordinator',
+  student: 'Student',
+} as const
 
 export function Dashboard() {
   const router = useRouter()
+
   const { data, error, isLoading, mutate } = useOverview()
+
   const [tab, setTab] = useState('operations')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [mobileMenu, setMobileMenu] = useState(false)
 
   useEffect(() => {
-    if (error?.code === 'UNAUTHENTICATED') router.replace('/login')
+    if (error?.code === 'UNAUTHENTICATED') {
+      router.replace('/login')
+    }
   }, [error, router])
 
   async function signOut() {
@@ -38,88 +70,470 @@ export function Dashboard() {
 
   const refresh = () => mutate()
 
+  const navigation = [
+    { id: 'operations', label: 'Overview', icon: LayoutDashboard },
+    { id: 'timetable', label: 'Timetable', icon: CalendarDays },
+    { id: 'log', label: 'Activity Log', icon: History },
+  ]
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-sidebar/90 px-4 py-3 backdrop-blur md:px-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"><PlaneTakeoff className="size-5" aria-hidden="true" /></span>
-          <div className="leading-tight">
-            <h1 className="text-base font-semibold tracking-tight text-foreground">ClassRescue</h1>
-            <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">Flight control room</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          {data && (
-            <div className="hidden text-right leading-tight sm:block">
-              <p className="text-sm text-foreground">{data.actor.name}</p>
-              <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
-                {ROLE_LABEL[data.actor.role]}{data.actor.kind === 'demo' ? ' · demo' : ''}{data.actor.classCode ? ` · ${data.actor.classCode}` : ''}
+    <div className="min-h-screen bg-[#080e19] text-slate-100">
+
+      {/* SIDEBAR + HEADER */}
+
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b1422]/95 backdrop-blur-xl">
+
+        <div className="flex h-[76px] items-center justify-between px-4 md:px-8">
+
+          <div className="flex items-center gap-3">
+
+            <div className="flex size-11 items-center justify-center rounded-xl bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20">
+              <PlaneTakeoff size={23} />
+            </div>
+
+            <div>
+              <h1 className="text-lg font-bold tracking-tight">
+                ClassRescue<span className="text-cyan-400">.</span>
+              </h1>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                Intelligent Timetable Recovery
               </p>
             </div>
-          )}
-          <Button variant="outline" size="sm" onClick={signOut}><LogOut className="size-4" /> Sign out</Button>
+
+          </div>
+
+          <div className="hidden items-center gap-3 md:flex">
+
+            <div className="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2">
+              <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
+              <span className="text-xs font-medium text-emerald-300">
+                System Online
+              </span>
+            </div>
+
+            {data && (
+              <div className="text-right">
+                <p className="text-sm font-semibold">
+                  {data.actor.name}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {ROLE_LABEL[data.actor.role]}
+                  {data.actor.kind === 'demo' ? ' · Demo' : ''}
+                </p>
+              </div>
+            )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={signOut}
+              className="border-white/10 bg-white/5 hover:bg-white/10"
+            >
+              <LogOut size={15} />
+              Sign out
+            </Button>
+
+          </div>
+
+          <button
+            className="rounded-lg border border-white/10 p-2 md:hidden"
+            onClick={() => setMobileMenu(!mobileMenu)}
+            aria-label="Toggle navigation"
+          >
+            {mobileMenu ? <X /> : <Menu />}
+          </button>
+
         </div>
+
+        {/* NAVIGATION */}
+
+        <div className="border-t border-white/5 px-4 md:px-8">
+
+          <nav className="hidden items-center gap-7 md:flex">
+
+            {navigation.map((item) => {
+              const Icon = item.icon
+
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  className={`flex items-center gap-2 border-b-2 px-2 py-4 text-sm font-medium transition ${
+                    tab === item.id
+                      ? 'border-cyan-400 text-cyan-300'
+                      : 'border-transparent text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Icon size={17} />
+                  {item.label}
+                </button>
+              )
+            })}
+
+          </nav>
+
+          {mobileMenu && (
+            <nav className="flex flex-col gap-2 py-3 md:hidden">
+              {navigation.map((item) => {
+                const Icon = item.icon
+
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setTab(item.id)
+                      setMobileMenu(false)
+                    }}
+                    className="flex items-center gap-3 rounded-lg p-3 text-left text-sm hover:bg-white/5"
+                  >
+                    <Icon size={18} />
+                    {item.label}
+                  </button>
+                )
+              })}
+
+              <button
+                onClick={signOut}
+                className="flex items-center gap-3 rounded-lg p-3 text-left text-sm text-red-300 hover:bg-white/5"
+              >
+                <LogOut size={18} />
+                Sign out
+              </button>
+            </nav>
+          )}
+
+        </div>
+
       </header>
 
-      <main className="mx-auto flex w-full max-w-[96rem] flex-1 flex-col gap-6 px-4 py-6 md:px-6">
+      {/* MAIN CONTENT */}
+
+      <main className="mx-auto flex w-full max-w-[1500px] flex-col gap-7 px-4 py-7 md:px-8 md:py-9">
+
+        {/* WELCOME SECTION */}
+
+        {data && data.actor.role !== 'student' && (
+          <section className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-[#10283b] via-[#102033] to-[#111827] p-6 md:p-9">
+
+            <div className="pointer-events-none absolute -right-10 -top-20 size-72 rounded-full bg-cyan-400/10 blur-3xl" />
+
+            <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
+
+              <div className="max-w-2xl">
+
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1.5 text-xs text-cyan-300">
+                  <Sparkles size={14} />
+                  AI Academic Operations
+                </div>
+
+                <h2 className="text-2xl font-bold leading-tight md:text-4xl">
+                  Welcome back, {data.actor.name.split(' ')[0]}!
+                </h2>
+
+                <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400 md:text-base">
+                  Manage timetable disruptions, detect scheduling
+                  conflicts and generate intelligent recovery plans
+                  from one place.
+                </p>
+
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+
+                <Button
+                  onClick={() => mutate()}
+                  className="bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+                >
+                  <RefreshCw size={16} />
+                  Refresh Data
+                </Button>
+
+                <Button
+                  variant="outline"
+                  onClick={() => setTab('timetable')}
+                  className="border-white/15 bg-white/5 hover:bg-white/10"
+                >
+                  View Timetable
+                  <ArrowUpRight size={16} />
+                </Button>
+
+              </div>
+
+            </div>
+
+            <div className="pointer-events-none absolute bottom-0 right-8 hidden opacity-10 md:block">
+              <Activity size={150} />
+            </div>
+
+          </section>
+        )}
+
+        {/* LOADING */}
+
         {isLoading && (
-          <div className="flex flex-col gap-4" role="status" aria-label="Loading control room">
-            <Skeleton className="h-24 w-full" />
+          <div className="flex flex-col gap-4" role="status">
+            <Skeleton className="h-28 w-full" />
             <Skeleton className="h-64 w-full" />
           </div>
         )}
 
+        {/* ERROR */}
+
         {error && error.code !== 'UNAUTHENTICATED' && (
-          <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4">
-            <p className="text-sm text-foreground">{error.message}</p>
-            <Button size="sm" variant="outline" onClick={() => mutate()}>Retry</Button>
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/30 bg-red-500/10 p-5"
+          >
+            <p className="text-sm text-red-300">{error.message}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-3"
+              onClick={() => mutate()}
+            >
+              Retry
+            </Button>
           </div>
         )}
 
-        {data && data.actor.role === 'student' && <StudentView data={data} />}
+        {/* STUDENT DASHBOARD */}
+
+        {data && data.actor.role === 'student' && (
+          <StudentView data={data} />
+        )}
+
+        {/* ADMIN / COORDINATOR DASHBOARD */}
 
         {data && data.actor.role !== 'student' && (
           <>
+
+            <div className="flex items-center justify-between">
+
+              <div>
+                <h2 className="text-xl font-bold">
+                  Operations Overview
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Real-time academic scheduling insights
+                </p>
+              </div>
+
+              <div className="hidden items-center gap-2 text-xs text-slate-500 sm:flex">
+                <Clock3 size={14} />
+                Auto-refresh every 15 seconds
+              </div>
+
+            </div>
+
+            {/* ANALYTICS */}
+
             <StatusStrip data={data} />
-            <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="gap-5">
-              <TabsList aria-label="Control room sections">
-                <TabsTrigger value="operations" className="px-4">Operations</TabsTrigger>
-                <TabsTrigger value="timetable" className="px-4">Timetable</TabsTrigger>
-                <TabsTrigger value="log" className="px-4">Log &amp; notices</TabsTrigger>
+
+            {/* MAIN TABS */}
+
+            <Tabs
+              value={tab}
+              onValueChange={(value) => setTab(String(value))}
+              className="gap-6"
+            >
+
+              <TabsList className="h-auto flex-wrap gap-1 border border-white/10 bg-[#111c2b] p-1">
+
+                <TabsTrigger value="operations" className="gap-2 px-4 py-2">
+                  <LayoutDashboard size={15} />
+                  Operations
+                </TabsTrigger>
+
+                <TabsTrigger value="timetable" className="gap-2 px-4 py-2">
+                  <CalendarDays size={15} />
+                  Timetable
+                </TabsTrigger>
+
+                <TabsTrigger value="log" className="gap-2 px-4 py-2">
+                  <History size={15} />
+                  History
+                </TabsTrigger>
+
               </TabsList>
 
-              <TabsContent value="operations" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-                <div className="flex min-w-0 flex-col gap-6">
-                  <DisruptionConsole data={data} refresh={refresh} onAnalyzed={setSelectedId} />
-                  <PlanReview
-                    data={data}
-                    disruption={data.disruptions.find((d) => d.id === selectedId) ?? data.disruptions.find((d) => d.status === 'analyzed') ?? data.disruptions[0] ?? null}
-                    refresh={refresh}
-                  />
+              {/* OPERATIONS */}
+
+              <TabsContent value="operations">
+
+                <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_350px]">
+
+                  <div className="flex min-w-0 flex-col gap-6">
+
+                    <section className="rounded-2xl border border-white/10 bg-[#111c2b] p-4 md:p-6">
+
+                      <div className="mb-5 flex items-center gap-3">
+
+                        <div className="rounded-xl bg-cyan-400/10 p-2.5 text-cyan-300">
+                          <Sparkles size={21} />
+                        </div>
+
+                        <div>
+                          <h3 className="font-semibold">
+                            AI Disruption Recovery
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Analyze and recover disrupted schedules
+                          </p>
+                        </div>
+
+                      </div>
+
+                      <DisruptionConsole
+                        data={data}
+                        refresh={refresh}
+                        onAnalyzed={setSelectedId}
+                      />
+
+                    </section>
+
+                    <section className="rounded-2xl border border-white/10 bg-[#111c2b] p-4 md:p-6">
+
+                      <div className="mb-5 flex items-center gap-3">
+
+                        <div className="rounded-xl bg-emerald-400/10 p-2.5 text-emerald-300">
+                          <ShieldCheck size={21} />
+                        </div>
+
+                        <div>
+                          <h3 className="font-semibold">
+                            Recovery Plan Review
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Review and approve generated solutions
+                          </p>
+                        </div>
+
+                      </div>
+
+                      <PlanReview
+                        data={data}
+                        disruption={
+                          data.disruptions.find(
+                            (d) => d.id === selectedId
+                          ) ??
+                          data.disruptions.find(
+                            (d) => d.status === 'analyzed'
+                          ) ??
+                          data.disruptions[0] ??
+                          null
+                        }
+                        refresh={refresh}
+                      />
+
+                    </section>
+
+                  </div>
+
+                  {/* RIGHT SIDEBAR */}
+
+                  <aside className="flex flex-col gap-6">
+
+                    <section className="rounded-2xl border border-white/10 bg-[#111c2b] p-4 md:p-5">
+
+                      <div className="mb-4 flex items-center gap-2">
+                        <ShieldCheck className="text-emerald-400" size={20} />
+                        <h3 className="font-semibold">
+                          Conflict Monitor
+                        </h3>
+                      </div>
+
+                      <ConflictMonitor
+                        validation={data.validation}
+                        staff
+                      />
+
+                    </section>
+
+                    <section className="rounded-2xl border border-white/10 bg-[#111c2b] p-4 md:p-5">
+
+                      <div className="mb-4 flex items-center gap-2">
+                        <Activity className="text-cyan-400" size={20} />
+                        <h3 className="font-semibold">
+                          Scenario Simulator
+                        </h3>
+                      </div>
+
+                      <ScenarioControls
+                        data={data}
+                        refresh={refresh}
+                        onRan={() => setSelectedId(null)}
+                      />
+
+                    </section>
+
+                  </aside>
+
                 </div>
-                <aside className="flex flex-col gap-6">
-                  <ConflictMonitor validation={data.validation} staff />
-                  <ScenarioControls data={data} refresh={refresh} onRan={() => setSelectedId(null)} />
-                </aside>
+
               </TabsContent>
+
+              {/* TIMETABLE */}
 
               <TabsContent value="timetable">
-                <TimetableBoard data={data} />
+
+                <section className="rounded-2xl border border-white/10 bg-[#111c2b] p-4 md:p-6">
+
+                  <h3 className="mb-5 text-lg font-semibold">
+                    Academic Timetable
+                  </h3>
+
+                  <TimetableBoard data={data} />
+
+                </section>
+
               </TabsContent>
 
+              {/* HISTORY */}
+
               <TabsContent value="log">
-                <HistoryPanel
-                  data={data}
-                  onReview={(id) => {
-                    setSelectedId(id)
-                    setTab('operations')
-                  }}
-                />
+
+                <section className="rounded-2xl border border-white/10 bg-[#111c2b] p-4 md:p-6">
+
+                  <div className="mb-5 flex items-center gap-3">
+
+                    <History className="text-cyan-400" size={21} />
+
+                    <div>
+                      <h3 className="font-semibold">
+                        Activity & Recovery History
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Track previous scheduling activities
+                      </p>
+                    </div>
+
+                  </div>
+
+                  <HistoryPanel
+                    data={data}
+                    onReview={(id) => {
+                      setSelectedId(id)
+                      setTab('operations')
+                    }}
+                  />
+
+                </section>
+
               </TabsContent>
+
             </Tabs>
+
           </>
         )}
+
       </main>
+
+      {/* FOOTER */}
+
+      <footer className="border-t border-white/10 px-4 py-5 text-center text-xs text-slate-500">
+        ClassRescue AI · Intelligent Academic Scheduling Platform
+      </footer>
+
     </div>
   )
 }
